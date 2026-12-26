@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>L♡VE Y♡U — Большой квест от Муши</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: linear-gradient(135deg, #1b0624 0%, #3a092e 38%, #520d26 70%, #24061f 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #topToast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-130px);
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: rgba(12, 10, 20, 0.94);
+      font-size: 0.9rem;
+      font-weight: 700;
+      z-index: 500;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      opacity: 0;
+      text-align: center;
+      max-width: 92vw;
+      pointer-events: none;
+    }
+    #topToast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #topToast.pink { border: 2px solid #ff4da6; color: #ffe0f0; box-shadow: 0 0 18px rgba(255, 77, 166, 0.65); }
+    #topToast.green { border: 2px solid #22e58b; color: #d4ffea; box-shadow: 0 0 18px rgba(34, 229, 139, 0.65); }
+    #topToast.orange { border: 2px solid #ff8c24; color: #ffe8d1; box-shadow: 0 0 18px rgba(255, 140, 36, 0.7); }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      z-index: 10;
+    }
+    .screen.active { display: flex; }
+
+    /* ЗАСТАВКА */
+    #splashScreen { background: #030308; overflow: hidden; }
+    #bgVideo {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; opacity: 0.85; z-index: 0; pointer-events: none;
+    }
+    .splash-vignette {
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at center, rgba(3, 3, 8, 0.2) 0%, rgba(3, 3, 8, 0.65) 100%);
+      z-index: 1; pointer-events: none;
+    }
+    .splash-content {
+      position: relative; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+    }
+    .logo {
+      font-weight: 900; font-size: clamp(2.1rem, 8.8vw, 3.6rem);
+      letter-spacing: 3px; color: #fff;
+      text-shadow: 0 0 24px rgba(255, 255, 255, 0.35), 0 4px 16px rgba(0, 0, 0, 0.7);
+      margin-bottom: 54px; user-select: none;
+    }
+    .logo .heart { color: #ff2a4b; display: inline-block; animation: pulse 1.3s infinite ease-in-out; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+
+    .start-btn {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 17px 46px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 1.15rem; font-weight: 800; letter-spacing: 1px;
+      color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+      background: linear-gradient(120deg, #0b0b0f, #ff1e42, #ffffff, #ff1e42, #0b0b0f);
+      background-size: 300% 300%;
+      animation: shimmerBtn 4.5s ease infinite;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(255, 30, 66, 0.45);
+    }
+    @keyframes shimmerBtn { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+    /* МОДАЛКА */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(4, 3, 8, 0.86);
+      backdrop-filter: blur(5px); display: none;
+      align-items: center; justify-content: center; padding: 20px; z-index: 300;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 380px; background: #100c18;
+      border-radius: 24px; padding: 28px 22px; text-align: center;
+      border: 2px solid #ff4da6;
+      box-shadow: 0 0 28px rgba(255, 77, 166, 0.6), inset 0 0 14px rgba(255, 77, 166, 0.16);
+    }
+    .modal-box.green { border-color: #22e58b; box-shadow: 0 0 28px rgba(34, 229, 139, 0.6); }
+    .modal-box h2 { font-size: 1.32rem; font-weight: 800; margin-bottom: 12px; color: #ffe3f2; }
+    .modal-box p { font-size: 0.94rem; color: #e0d6ec; line-height: 1.5; margin-bottom: 18px; }
+    .modal-btn {
+      width: 100%; padding: 13px 16px; border-radius: 999px; border: none;
+      font-family: 'Montserrat', sans-serif; font-size: 0.96rem; font-weight: 700;
+      cursor: pointer; color: #fff; background: linear-gradient(90deg, #ff4da6, #b84dff);
+    }
+    .modal-btn.green { background: #17c976; }
+
+    /* ИГРОВОЙ ЭКРАН */
+    .game-wrap {
+      width: 100%; max-width: 420px; height: 100%; max-height: 95vh;
+      display: flex; flex-direction: column; gap: 10px; padding-top: 6px;
+    }
+    .step-badge {
+      align-self: center; font-size: 0.76rem; font-weight: 800;
+      color: #ffb3d9; background: rgba(255, 77, 166, 0.14);
+      border: 1px solid rgba(255, 77, 166, 0.45);
+      padding: 5px 14px; border-radius: 999px;
+    }
+    .cat-stage {
+      position: relative; width: 100%; background: #0d0a14;
+      border: 2px solid rgba(255, 77, 166, 0.55);
+      border-radius: 22px; padding: 8px 8px;
+      display: flex; flex-direction: column; align-items: center;
+      box-shadow: 0 0 20px rgba(255, 77, 166, 0.25);
+      user-select: none; touch-action: none; flex-shrink: 0;
+    }
+    .scene-svg { width: 100%; max-width: 340px; height: 132px; overflow: visible; }
+    .musha-group { transform-origin: 170px 115px; animation: catBob 2.4s ease-in-out infinite; }
+    @keyframes catBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    .cat-bubble {
+      margin-top: 4px; background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 182, 222, 0.35);
+      border-radius: 14px; padding: 8px 12px;
+      font-size: 0.85rem; line-height: 1.38; color: #fff2f8;
+      text-align: center; width: 100%;
+    }
+    .content-box {
+      background: rgba(14, 10, 22, 0.95);
+      border: 2px solid #ff4da6; border-radius: 22px; padding: 14px;
+      box-shadow: 0 0 18px rgba(255, 77, 166, 0.3);
+      display: flex; flex-direction: column; gap: 10px;
+      flex: 1; justify-content: center; overflow-y: auto;
+    }
+    .vn-choice {
+      width: 100%; padding: 12px 14px; border-radius: 16px;
+      border: 2px solid #ff4da6; background: rgba(255, 77, 166, 0.12);
+      color: #fff; font-family: 'Montserrat', sans-serif;
+      font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    }
+    .vn-choice.play-btn {
+      border-color: #22e58b; background: rgba(34, 229, 139, 0.18);
+      box-shadow: 0 0 16px rgba(34, 229, 139, 0.4);
+    }
+
+    .fx-item {
+      position: absolute; font-size: 1.5rem; pointer-events: none; z-index: 20;
+      animation: fxFloat 0.9s ease-out forwards;
+    }
+    @keyframes fxFloat {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.8); }
+      100% { opacity: 0; transform: translate(-50%, -110px) scale(1.35); }
+    }
+
+    /* Крестики-нолики */
+    .ttt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 234px; margin: 4px auto; }
+    .ttt-cell {
+      height: 70px; border-radius: 16px; border: 2px solid rgba(255, 77, 166, 0.6);
+      background: rgba(255, 255, 255, 0.06); color: #fff; font-size: 2rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .ttt-cell.player { color: #ff69b4; }
+    .ttt-cell.bot { color: #a78bfa; }
+
+    /* Прятки (SVG-картинки) */
+    .hide-scene-wrap {
+      position: relative; width: 100%; border-radius: 18px; overflow: hidden;
+      border: 2px solid rgba(255, 77, 166, 0.55); background: #140c24;
+    }
+    .hide-scene-svg { width: 100%; height: 215px; display: block; }
+    .hidden-musha { cursor: pointer; }
+
+    /* Прятки (старый стиль не мешает) */
+    .hide-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+    .hide-spot {
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid rgba(255, 77, 166, 0.45);
+      border-radius: 16px; padding: 14px 6px;
+      text-align: center; cursor: pointer; font-size: 1.7rem;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .hide-spot span { font-size: 0.7rem; color: #e2d8f0; font-weight: 700; }
+
+    /* КРАСНЫЙ СВЕТ, ЗЕЛЁНЫЙ СВЕТ */
+    .rlgl-light { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+    .rlgl-light.green { background: #22e58b; box-shadow: 0 0 12px #22e58b; }
+    .rlgl-light.yellow { background: #facc15; box-shadow: 0 0 12px #facc15; }
+    .rlgl-light.red { background: #ff2a4b; box-shadow: 0 0 12px #ff2a4b; }
+    .rlgl-status {
+      text-align: center; font-size: 0.92rem; font-weight: 800;
+      padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.06);
+    }
+    .rlgl-track {
+      position: relative; width: 100%; height: 92px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,77,166,0.12));
+      border: 2px solid rgba(255, 77, 166, 0.45); border-radius: 18px; overflow: hidden;
+    }
+    .rlgl-girl { position: absolute; bottom: 8px; left: 4%; width: 48px; height: 72px; transition: left 0.08s linear; }
+    .rlgl-musha { position: absolute; bottom: 10px; right: 10px; font-size: 2.2rem; transition: transform 0.2s ease; }
+    .rlgl-walk-btn {
+      width: 100%; padding: 15px; border-radius: 999px; border: none;
+      background: linear-gradient(90deg, #ff4da6, #b84dff);
+      color: #fff; font-family: 'Montserrat', sans-serif; font-size: 0.96rem; font-weight: 800;
+      cursor: pointer; user-select: none; touch-action: none;
+    }
+
+    /* 1. НАПЁРСТКИ (КОРОБКИ С ВКУСНЯШКОЙ) */
+    .cups-arena {
+      position: relative; width: 100%; height: 118px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 6px 0;
+    }
+    .cup-wrap {
+      position: absolute; top: 18px; width: 78px; height: 84px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.65s ease; cursor: pointer;
+    }
+    .cup-box {
+      font-size: 3.1rem; line-height: 1; z-index: 2;
+      transition: transform 0.28s ease;
+    }
+    .cup-wrap.lifted .cup-box { transform: translateY(-28px); }
+    .cup-fish {
+      position: absolute; bottom: 10px; font-size: 1.7rem; z-index: 1; opacity: 0; transition: opacity 0.2s;
+    }
+    .cup-wrap.show-fish .cup-fish { opacity: 1; }
+
+    /* 2. ЛОВИ РЫБКИ */
+    .catch-arena {
+      position: relative; width: 100%; height: 220px;
+      background: linear-gradient(180deg, #10091e, #1a0d2e);
+      border: 2px solid rgba(255, 77, 166, 0.5); border-radius: 18px; overflow: hidden;
+    }
+    .falling-item {
+      position: absolute; top: -40px; font-size: 2rem; cursor: pointer;
+      user-select: none; padding: 4px;
+    }
+    .mini-score {
+      text-align: center; font-size: 0.9rem; font-weight: 800; color: #ffb3d9;
+    }
+
+    /* 3. МЕМОРИ (4x4) */
+    .mem-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      width: 100%; max-width: 280px; margin: 0 auto;
+    }
+    .mem-card {
+      aspect-ratio: 1; border-radius: 14px;
+      border: 2px solid rgba(255, 77, 166, 0.55);
+      background: rgba(255, 77, 166, 0.16);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.55rem; cursor: pointer; user-select: none;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .mem-card.flipped, .mem-card.matched {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: #22e58b;
+    }
+
+    /* 4. ПОЙМАЙ ЛАЗЕРНУЮ УКАЗКУ */
+    .laser-arena {
+      position: relative; width: 100%; height: 210px;
+      background: radial-gradient(circle, #180e29, #09050f);
+      border: 2px solid rgba(255, 42, 75, 0.55); border-radius: 18px; overflow: hidden;
+    }
+    .laser-dot {
+      position: absolute; width: 28px; height: 28px; border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #ff2a4b 45%, rgba(255, 42, 75, 0) 75%);
+      box-shadow: 0 0 18px #ff2a4b, 0 0 30px #ff2a4b;
+      cursor: pointer; transform: translate(-50%, -50%);
+      transition: top 0.12s ease, left 0.12s ease;
+    }
+
+    /* 5. РИТМ-КЛИКЕР "НЕ РАЗБУДИ ВАСЮ" */
+    .rhythm-bar {
+      position: relative; width: 100%; height: 34px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 77, 166, 0.55); border-radius: 999px; overflow: hidden;
+      margin: 8px 0;
+    }
+    .rhythm-zone {
+      position: absolute; top: 0; bottom: 0;
+      background: rgba(34, 229, 139, 0.48);
+      border-left: 2px solid #22e58b; border-right: 2px solid #22e58b;
+    }
+    .rhythm-cursor {
+      position: absolute; top: -2px; bottom: -2px; width: 10px;
+      background: #ffffff; border-radius: 999px;
+      box-shadow: 0 0 12px #fff;
+    }
+
+    /* 6. ФИЛВОРД / СОБЕРИ СЛОВО */
+    .word-preview {
+      text-align: center; font-size: 1.25rem; font-weight: 900; letter-spacing: 3px;
+      color: #45f2a2; min-height: 30px;
+      background: rgba(255, 255, 255, 0.06); border-radius: 14px; padding: 6px;
+    }
+    .letters-grid {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    }
+    .letter-btn {
+      width: 46px; height: 46px; border-radius: 14px;
+      border: 2px solid #ff4da6; background: rgba(255, 77, 166, 0.16);
+      color: #fff; font-family: 'Montserrat', sans-serif; font-size: 1.1rem; font-weight: 800;
+      cursor: pointer;
+    }
+    .letter-btn.used { opacity: 0.3; pointer-events: none; }
+
+
+    /* Атмосферная сакура на заставке */
+    #splashScreen {
+      background: linear-gradient(145deg, #13041c 0%, #2e0826 42%, #470a21 76%, #170415 100%);
+    }
+    #sakuraCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      z-index: 1; pointer-events: none;
+    }
+
+    .speaker-label {
+      font-size: 0.78rem; font-weight: 800; letter-spacing: 0.8px;
+      text-transform: uppercase; color: #ffab66;
+      background: rgba(255, 171, 102, 0.14);
+      border: 1px solid rgba(255, 171, 102, 0.45);
+      padding: 2px 12px; border-radius: 999px;
+      margin-bottom: 4px; display: none;
+    }
+    .speaker-label.show { display: inline-block; }
+
+    /* Чат-рассказ Леры */
+    .story-chat {
+      flex: 1; max-height: 280px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 4px 2px;
+    }
+    .story-msg {
+      align-self: flex-start; max-width: 94%;
+      padding: 10px 14px; border-radius: 16px; border-bottom-left-radius: 4px;
+      background: rgba(255, 171, 102, 0.14);
+      border: 1px solid rgba(255, 171, 102, 0.42);
+      color: #fff3e6; font-size: 0.88rem; line-height: 1.44;
+      animation: msgFade 0.35s ease;
+    }
+    @keyframes msgFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+
+    .story-tap-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .story-hint {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #ffb3d9;
+      opacity: 0.82;
+      margin-top: 8px;
+      animation: pulseHint 1.6s infinite ease-in-out;
+    }
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    /* Финальная заставка с двумя котиками и таймером */
+    #finalScreen {
+      background: linear-gradient(145deg, #160521 0%, #360829 40%, #4f0c24 75%, #1c0519 100%);
+      text-align: center; gap: 18px;
+    }
+    .final-cats-svg {
+      width: 280px; height: 180px; overflow: visible;
+      filter: drop-shadow(0 0 18px rgba(255, 77, 166, 0.35));
+    }
+    .final-caption {
+      font-size: 1.25rem; font-weight: 800; line-height: 1.45;
+      color: #ffe3f2; max-width: 340px; padding: 0 10px;
+    }
+    .neon-strong {
+      color: #ff1e42;
+      text-shadow: 0 0 8px #ff1e42, 0 0 18px #ff1e42, 0 0 28px rgba(255, 30, 66, 0.8);
+      animation: pulseStrong 1.2s infinite ease-in-out;
+      display: inline-block;
+    }
+    @keyframes pulseStrong {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    .final-timer {
+      background: rgba(16, 8, 24, 0.72);
+      border: 2px solid rgba(255, 77, 166, 0.55);
+      box-shadow: 0 0 20px rgba(255, 77, 166, 0.35);
+      border-radius: 20px; padding: 14px 18px;
+      font-size: 0.96rem; font-weight: 700; color: #ffd6ec;
+      line-height: 1.55; max-width: 350px;
+    }
+    .final-timer b { color: #ff85c0; font-size: 1.05rem; }
+    .all-pets-svg { width: 100%; max-width: 330px; height: 120px; margin: 6px auto 12px; display: block; }
+
+    .coupon {
+      background: rgba(34, 229, 139, 0.12); border: 1px dashed #22e58b;
+      border-radius: 16px; padding: 12px 14px; color: #d4ffea;
+      font-size: 0.9rem; font-weight: 700; margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="topToast"></div>
+
+  <!-- ЗАСТАВКА -->
+  <section id="splashScreen" class="screen active">
+    <canvas id="sakuraCanvas"></canvas>
+    <div class="splash-vignette"></div>
+    <div class="splash-content">
+      <div class="logo">L<span class="heart">♡</span>VE Y<span class="heart">♡</span>U</div>
+      <button class="start-btn" onclick="openWelcome()">Начать</button>
+    </div>
+  </section>
+
+  <!-- ИГРОВОЙ ЭКРАН -->
+  <section id="gameScreen" class="screen">
+    <div class="game-wrap">
+      <div class="step-badge" id="stepBadge">Этап 1 из 11</div>
+      <div class="cat-stage" id="catStage">
+        <div class="speaker-label" id="speakerLabel">Лера</div>
+        <svg class="scene-svg" id="sceneSvg" viewBox="0 0 340 140" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="cat-bubble" id="catBubble">...</div>
+      </div>
+      <div class="content-box" id="contentBox"></div>
+    </div>
+  </section>
+
+  <!-- ФИНАЛЬНАЯ ЗАСТАВКА -->
+  <section id="finalScreen" class="screen">
+    <svg class="final-cats-svg" id="finalCatsSvg" viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="final-caption">Я люблю тебя, и с каждым днем всё <span class="neon-strong">сильнее</span></div>
+    <div class="final-timer" id="finalTimer"></div>
+  </section>
+
+  <!-- МОДАЛЬНОЕ ОКНО -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box" id="modalBox"></div>
+  </div>
+
+  <script>
+    let toastTimeout = null;
+    let mushaMood = 'sleepy';
+    let vasyaState = 'hidden';
+    let akakiyState = 'hidden';
+
+    // Прогресс ласк
+    const doneActions = { pet: false, kiss: false, scratch: false };
+    let interactMode = null;
+    let idleTimer = null;
+    let isPointerDown = false;
+
+    // Крестики-нолики
+    let board = Array(9).fill('');
+    let tttActive = false;
+    let tttPlayerTurn = true;
+    let tttWins = 0;
+    const TTT_TARGET = 15;
+
+    // Прятки
+    let hideRound = 0;
+    const hideRounds = [
+      { title: 'Гостиная', spots: [['🛋', 'Диван'], ['🪴', 'Цветок'], ['🧸', 'Мишка']], correct: 0 },
+      { title: 'Книжный шкаф', spots: [['📚', 'Книги'], ['🖼', 'Рамка'], ['📦', 'Ящик']], correct: 2 },
+      { title: 'Коробки', spots: [['📦', 'Левая'], ['📦', 'Средняя'], ['📦', 'Правая']], correct: 1 },
+      { title: 'Балкон', spots: [['🪴', 'Пальма'], ['🪣', 'Лейка'], ['🧺', 'Корзина']], correct: 0 },
+      { title: 'Гора игрушек', spots: [['🐻', 'Мишка'], ['🐰', 'Зайка'], ['🦆', 'Уточка'], ['🦊', 'Лиса'], ['🐸', 'Лягушка'], ['🐼', 'Панда']], correct: 4 }
+    ];
+
+    // Красный свет, зелёный свет
+    let rlglActive = false, rlglPos = 4, rlglLight = 'green', rlglTimer = null, rlglHolding = false, rlglWalkInterval = null;
+
+    // Напёрстки
+    let cupRound = 0, cupTarget = 0, cupCanPick = false, cupSlots = [0, 1, 2];
+
+    // Лови рыбки
+    let catchScore = 0, catchTarget = 15, catchInterval = null, catchActive = false;
+
+    // Мемори
+    let memCards = [], memFlipped = [], memMatched = 0, memLock = false;
+
+    // Лазер
+    let laserHits = 0, laserTarget = 10, laserTimer = null, laserActive = false;
+
+    // Ритм-кликер "Не разбуди Васю"
+    let rhythmHits = 0, rhythmTarget = 3, rhythmPos = 0, rhythmDir = 1, rhythmRaf = null, rhythmZoneStart = 35, rhythmZoneWidth = 22, rhythmActive = false;
+
+    // Филворд / собери слово
+    const wordList = ['МУША', 'ВАСЯ', 'АКАКИЙ', 'ЛЮБЛЮ'];
+    let wordIdx = 0, wordBuilt = '', wordBtns = [];
+
+    function showToast(text, color = 'pink', ms = 2400) {
+      const t = document.getElementById('topToast');
+      t.textContent = text;
+      t.className = `show ${color}`;
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => t.className = '', ms);
+    }
+
+    function mushaWrong(msg = 'Муша недоволен') {
+      mushaMood = 'grumpy';
+      renderScene();
+      showToast(msg, 'orange', 2400);
+    }
+
+    function renderScene() {
+      const svg = document.getElementById('sceneSvg');
+      let mFace = '', mExtra = '';
+
+      if (mushaMood === 'sleepy') {
+        mFace = `
+          <line x1="146" y1="74" x2="158" y2="74" stroke="#2d333d" stroke-width="4" stroke-linecap="round"/>
+          <line x1="182" y1="74" x2="194" y2="74" stroke="#2d333d" stroke-width="4" stroke-linecap="round"/>
+          <path d="M166 84 Q170 87 174 84" fill="none" stroke="#2d333d" stroke-width="3" stroke-linecap="round"/>
+        `;
+        mExtra = `<text x="206" y="40" font-size="16" fill="#d8b4fe" font-weight="800">zZ</text>`;
+      } else if (mushaMood === 'happy') {
+        mFace = `
+          <path d="M146 75 Q152 67 158 75" fill="none" stroke="#2d333d" stroke-width="4" stroke-linecap="round"/>
+          <path d="M182 75 Q188 67 194 75" fill="none" stroke="#2d333d" stroke-width="4" stroke-linecap="round"/>
+          <path d="M164 84 Q170 94 176 84 Z" fill="#ff7aa2" stroke="#2d333d" stroke-width="2.6" stroke-linejoin="round"/>
+        `;
+        mExtra = `<text x="162" y="28" font-size="18" fill="#ff4da6">♡</text>`;
+      } else if (mushaMood === 'grumpy') {
+        mFace = `
+          <path d="M144 68 L158 74" stroke="#2d333d" stroke-width="4" stroke-linecap="round"/>
+          <path d="M196 68 L182 74" stroke="#2d333d" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="152" cy="78" r="3.4" fill="#2d333d"/>
+          <circle cx="188" cy="78" r="3.4" fill="#2d333d"/>
+          <path d="M163 90 Q170 83 177 90" fill="none" stroke="#2d333d" stroke-width="3.4" stroke-linecap="round"/>
+        `;
+        mExtra = `<text x="202" y="42" font-size="18" fill="#ff8c24" font-weight="900">💢</text>`;
+      } else {
+        mFace = `
+          <circle cx="152" cy="74" r="6.8" fill="#e6b655" stroke="#363235" stroke-width="2.4"/>
+          <circle cx="188" cy="74" r="6.8" fill="#e6b655" stroke="#363235" stroke-width="2.4"/>
+          <circle cx="152" cy="74" r="3.6" fill="#1e1b1d"/>
+          <circle cx="188" cy="74" r="3.6" fill="#1e1b1d"/>
+          <circle cx="154" cy="72" r="1.4" fill="#fff"/>
+          <circle cx="190" cy="72" r="1.4" fill="#fff"/>
+          <polygon points="167,83 173,83 170,87" fill="#d98c96"/>
+          <path d="M164 89 Q170 93 176 89" fill="none" stroke="#363235" stroke-width="2.8" stroke-linecap="round"/>
+        `;
+      }
+
+      const mushaHtml = `
+        <g class="musha-group">
+          ${mExtra}
+          <path d="M126 108 C104 102 104 82 118 86 C124 88 124 98 130 100" fill="#9a9396" stroke="#363235" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M124 80 C122 52 138 36 170 36 C202 36 218 52 216 80 C216 112 198 126 170 126 C142 126 124 112 124 80 Z" fill="#b4adb0" stroke="#363235" stroke-width="4.8" stroke-linejoin="round"/>
+          <path d="M132 50 C122 48 118 62 128 66 C134 62 138 54 132 50 Z" fill="#9a9396" stroke="#363235" stroke-width="4.2" stroke-linejoin="round"/>
+          <path d="M208 50 C218 48 222 62 212 66 C206 62 202 54 208 50 Z" fill="#9a9396" stroke="#363235" stroke-width="4.2" stroke-linejoin="round"/>
+          <path d="M162 42 L162 50 M170 40 L170 49 M178 42 L178 50" stroke="#7d767a" stroke-width="2.8" stroke-linecap="round"/>
+          <ellipse cx="170" cy="92" rx="22" ry="14" fill="#d3cdcf" opacity="0.9"/>
+          <ellipse cx="142" cy="86" rx="7" ry="4.5" fill="#ff9eb5" opacity="0.65"/>
+          <ellipse cx="198" cy="86" rx="7" ry="4.5" fill="#ff9eb5" opacity="0.65"/>
+          ${mFace}
+        </g>
+      `;
+
+      let vasyaHtml = '';
+      if (vasyaState === 'awake') {
+        vasyaHtml = `
+          <g>
+            <path d="M24 114 C8 108 10 92 20 96" fill="none" stroke="#4a403a" stroke-width="6" stroke-linecap="round"/>
+            <path d="M26 92 C24 68 36 56 58 56 C80 56 92 68 90 92 C90 116 78 126 58 126 C38 126 26 116 26 92 Z" fill="#7c6f64" stroke="#2d2622" stroke-width="4.2" stroke-linejoin="round"/>
+            <path d="M32 64 L26 42 L44 56 M84 64 L90 42 L72 56" fill="#7c6f64" stroke="#2d2622" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M50 61 L50 69 M58 59 L58 68 M66 61 L66 69" stroke="#2d2622" stroke-width="2.6" stroke-linecap="round"/>
+            <ellipse cx="58" cy="96" rx="14" ry="9" fill="#f7f3ee"/>
+            <circle cx="46" cy="82" r="5" fill="#1e1a18"/>
+            <circle cx="70" cy="82" r="5" fill="#1e1a18"/>
+            <circle cx="47.5" cy="80.5" r="1.4" fill="#fff"/>
+            <circle cx="71.5" cy="80.5" r="1.4" fill="#fff"/>
+            <polygon points="55,91 61,91 58,95" fill="#e5989b"/>
+          </g>
+        `;
+      } else if (vasyaState === 'sleep') {
+        vasyaHtml = `
+          <g opacity="0.92">
+            <ellipse cx="56" cy="112" rx="34" ry="18" fill="#7c6f64" stroke="#2d2622" stroke-width="4"/>
+            <path d="M40 100 L36 86 L48 96 M70 96 L78 86 L74 100" fill="#7c6f64" stroke="#2d2622" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M44 106 Q48 110 52 106 M60 106 Q64 110 68 106" fill="none" stroke="#2d2622" stroke-width="2.6" stroke-linecap="round"/>
+            <text x="72" y="84" font-size="12" fill="#d8b4fe" font-weight="800">zZ</text>
+          </g>
+        `;
+      }
+
+      let akakiyHtml = '';
+      if (akakiyState === 'awake') {
+        akakiyHtml = `
+          <g>
+            <ellipse cx="282" cy="96" rx="32" ry="29" fill="#ffb6c8" stroke="#6b3446" stroke-width="4.2"/>
+            <path d="M256 76 C248 60 264 56 268 72 M308 76 C316 60 300 56 296 72" fill="#ff9eb5" stroke="#6b3446" stroke-width="3.8" stroke-linejoin="round"/>
+            <circle cx="270" cy="88" r="3.4" fill="#3a1c26"/>
+            <circle cx="294" cy="88" r="3.4" fill="#3a1c26"/>
+            <ellipse cx="282" cy="100" rx="11" ry="7.5" fill="#ff8fa8" stroke="#6b3446" stroke-width="2.6"/>
+            <ellipse cx="278" cy="100" rx="1.8" ry="3" fill="#6b3446"/>
+            <ellipse cx="286" cy="100" rx="1.8" ry="3" fill="#6b3446"/>
+          </g>
+        `;
+      } else if (akakiyState === 'sleep') {
+        akakiyHtml = `
+          <g opacity="0.92">
+            <ellipse cx="282" cy="112" rx="34" ry="18" fill="#ffb6c8" stroke="#6b3446" stroke-width="4"/>
+            <path d="M266 106 Q270 110 274 106 M288 106 Q292 110 296 106" fill="none" stroke="#3a1c26" stroke-width="2.6" stroke-linecap="round"/>
+            <ellipse cx="282" cy="114" rx="7" ry="4.5" fill="#ff8fa8" stroke="#6b3446" stroke-width="2"/>
+            <text x="298" y="86" font-size="12" fill="#ffd1e6" font-weight="800">zZ</text>
+          </g>
+        `;
+      }
+
+      svg.innerHTML = `${vasyaHtml}${akakiyHtml}${mushaHtml}`;
+    }
+
+    function openWelcome() {
+      const box = document.getElementById('modalBox');
+      box.className = 'modal-box';
+      box.innerHTML = `
+        <h2>Привет, любимая!</h2>
+        <p>С днем рождения, твое поздравление уже ждет тебя! ✨</p>
+        <button class="modal-btn" onclick="startQuest()">Погнали!</button>
+      `;
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    function startQuest() {
+      document.getElementById('modalOverlay').classList.remove('open');
+      document.getElementById('splashScreen').classList.remove('active');
+      document.getElementById('gameScreen').classList.add('active');
+      step1Talk();
+    }
+
+    // ---------- ЭТАП 1: ЗНАКОМСТВО И ЛАСКИ ----------
+    function clearInteractListeners() {
+      const stage = document.getElementById('catStage');
+      stage.onpointerdown = null; stage.onpointermove = null;
+      stage.onpointerup = null; stage.onpointerleave = null; stage.onpointercancel = null;
+      interactMode = null; clearTimeout(idleTimer);
+    }
+
+    function spawnFx(cx, cy, emojis) {
+      const stage = document.getElementById('catStage');
+      const rect = stage.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'fx-item';
+      el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      el.style.left = Math.max(18, Math.min(rect.width - 18, cx - rect.left)) + 'px';
+      el.style.top = Math.max(18, Math.min(rect.height - 18, cy - rect.top)) + 'px';
+      stage.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+
+    function resetIdle() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        if (!interactMode) return;
+        clearInteractListeners();
+        mushaMood = 'happy'; renderScene();
+        document.getElementById('catBubble').textContent = 'Мррр... Мне так хорошо!';
+        showStep1Actions();
+      }, 1000);
+    }
+
+    function step1Talk() {
+      clearInteractListeners();
+      document.getElementById('stepBadge').textContent = 'Этап 1 из 11 — Знакомство';
+      mushaMood = 'sleepy'; renderScene();
+      document.getElementById('catBubble').textContent = 'Мррр. Прривет, я Муша.';
+      document.getElementById('contentBox').innerHTML = `
+        <button class="vn-choice" onclick="step1Live()">Привет, Муша! Что ты тут делаешь?</button>
+      `;
+    }
+    function step1Live() {
+      mushaMood = 'curious'; renderScene();
+      document.getElementById('catBubble').textContent = 'Я тут живу, мяу.';
+      document.getElementById('contentBox').innerHTML = `
+        <button class="vn-choice" onclick="step1MyCat()">Ты мой котик?</button>
+      `;
+    }
+    function step1MyCat() {
+      mushaMood = 'happy'; renderScene();
+      document.getElementById('catBubble').textContent = 'Да. Я твой котик.';
+      showStep1Actions();
+    }
+
+    function showStep1Actions() {
+      const allDone = doneActions.pet && doneActions.kiss && doneActions.scratch;
+      document.getElementById('contentBox').innerHTML = `
+        <button class="vn-choice" onclick="startInteract('pet')">Погладить его ${doneActions.pet ? '✓' : ''}</button>
+        <button class="vn-choice" onclick="startInteract('kiss')">Чмокнуть его ${doneActions.kiss ? '✓' : ''}</button>
+        <button class="vn-choice" onclick="startInteract('scratch')">Почесать за ушком ${doneActions.scratch ? '✓' : ''}</button>
+        ${allDone ? `<button class="vn-choice play-btn" onclick="step2TTT()">Поиграть с Мушей ✨</button>` : ''}
+      `;
+    }
+
+    function startInteract(mode) {
+      clearInteractListeners();
+      interactMode = mode;
+      doneActions[mode] = true;
+      const stage = document.getElementById('catStage');
+      const hint = mode === 'pet' ? 'Проведи по Муше!' : mode === 'kiss' ? 'Ткни по Муше!' : 'Почеши за ушком!';
+      document.getElementById('catBubble').textContent = hint;
+      document.getElementById('contentBox').innerHTML = `<div style="text-align:center;color:#d8d0e8;font-size:0.9rem;">${hint}</div>`;
+
+      const emojis = mode === 'pet' ? ['♡','💗','💖'] : mode === 'kiss' ? ['💋','😘','♡'] : ['✨','🐾','♡'];
+      let lastFx = 0;
+      let hasInteracted = false;
+      const trigger = (e) => {
+        hasInteracted = true;
+        mushaMood = 'happy'; renderScene();
+        spawnFx(e.clientX, e.clientY, emojis);
+        resetIdle();
+      };
+      stage.onpointerdown = (e) => { isPointerDown = true; trigger(e); };
+      stage.onpointermove = (e) => {
+        if (!isPointerDown && mode !== 'pet') return;
+        const now = Date.now(); if (now - lastFx < 110) return; lastFx = now; trigger(e);
+      };
+      const release = () => {
+        isPointerDown = false;
+        if (interactMode && hasInteracted) {
+          mushaMood = 'curious'; renderScene(); resetIdle();
+        }
+      };
+      stage.onpointerup = release; stage.onpointerleave = release; stage.onpointercancel = release;
+    }
+
+    // ---------- ЭТАП 2: КРЕСТИКИ-НОЛИКИ (15 ПОБЕД) ----------
+    function step2TTT() {
+      clearInteractListeners();
+      document.getElementById('stepBadge').textContent = `Этап 2 из 11 — Побед: ${tttWins} из ${TTT_TARGET}`;
+      board = Array(9).fill('');
+      tttActive = true;
+      tttPlayerTurn = true;
+      mushaMood = 'curious'; renderScene();
+      document.getElementById('catBubble').textContent = `Обыграй меня ${TTT_TARGET} раз! Побед: ${tttWins}/${TTT_TARGET}.`;
+      renderTTT();
+    }
+    function renderTTT() {
+      document.getElementById('contentBox').innerHTML = `<div class="ttt-grid">${board.map((c, i) => `
+        <div class="ttt-cell ${c === '♡' ? 'player' : c === '×' ? 'bot' : ''}" onclick="tttMove(${i})">${c}</div>
+      `).join('')}</div>`;
+    }
+    function checkWin(s) {
+      return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
+        .some(([a,b,c]) => board[a] === s && board[b] === s && board[c] === s);
+    }
+    function tttMove(i) {
+      if (!tttActive || !tttPlayerTurn || board[i]) return;
+      tttPlayerTurn = false;
+      board[i] = '♡'; renderTTT();
+      if (checkWin('♡')) {
+        tttActive = false; tttWins++; mushaMood = 'happy'; renderScene();
+        if (tttWins >= TTT_TARGET) {
+          showToast('Все 15 побед! Ты лучшая ♡', 'green');
+          setTimeout(step3Hide, 1000);
+        } else {
+          showToast(`Победа ${tttWins} из ${TTT_TARGET}!`, 'green', 850);
+          setTimeout(step2TTT, 600);
+        }
+        return;
+      }
+      if (!board.includes('')) { tttActive = false; showToast('Ничья! Ещё разок', 'pink', 850); setTimeout(step2TTT, 600); return; }
+      document.getElementById('catBubble').textContent = 'Думаю над ходом...';
+      const empty = board.map((v, idx) => v === '' ? idx : -1).filter(v => v !== -1);
+      const pick = empty[Math.floor(Math.random() * empty.length)];
+      setTimeout(() => {
+        if (!tttActive) return;
+        board[pick] = '×'; renderTTT();
+        if (checkWin('×')) {
+          tttActive = false; mushaWrong('Муша выиграл! Пробуй ещё');
+          setTimeout(step2TTT, 700);
+        } else if (!board.includes('')) {
+          tttActive = false; showToast('Ничья! Ещё разок', 'pink', 850);
+          setTimeout(step2TTT, 600);
+        } else {
+          tttPlayerTurn = true;
+          document.getElementById('catBubble').textContent = `Твой ход! Побед: ${tttWins}/${TTT_TARGET}.`;
+        }
+      }, 360);
+    }
+
+    // ---------- ЭТАП 3: ПРЯТКИ (5 КАРТИНОК-ЛОКАЦИЙ) ----------
+    function mushaMiniSvg(x, y, scale = 0.42, opacity = 0.95) {
+      return `
+        <g class="hidden-musha" transform="translate(${x}, ${y}) scale(${scale})" opacity="${opacity}" onclick="foundMusha(event)">
+          <circle cx="0" cy="0" r="34" fill="#b4adb0" stroke="#363235" stroke-width="5"/>
+          <path d="M-26 -16 C-38 -18 -40 -2 -28 2 Z" fill="#9a9396" stroke="#363235" stroke-width="4"/>
+          <path d="M26 -16 C38 -18 40 -2 28 2 Z" fill="#9a9396" stroke="#363235" stroke-width="4"/>
+          <circle cx="-12" cy="-2" r="7" fill="#e6b655" stroke="#363235" stroke-width="2.5"/>
+          <circle cx="12" cy="-2" r="7" fill="#e6b655" stroke="#363235" stroke-width="2.5"/>
+          <circle cx="-12" cy="-2" r="3.5" fill="#1e1b1d"/>
+          <circle cx="12" cy="-2" r="3.5" fill="#1e1b1d"/>
+          <polygon points="-4,8 4,8 0,13" fill="#d98c96"/>
+        </g>
+      `;
+    }
+
+    function getHideSceneSvg(round) {
+      if (round === 0) {
+        // Гостиная: Муша выглядывает из-за диванной подушки
+        return `
+          <svg class="hide-scene-svg" viewBox="0 0 360 210" xmlns="http://www.w3.org/2000/svg" onclick="missedMusha(event)">
+            <rect width="360" height="210" fill="#1f1535"/>
+            <rect x="0" y="155" width="360" height="55" fill="#2b1b47"/>
+            <rect x="24" y="24" width="90" height="72" rx="8" fill="#12213d" stroke="#5b4b8a" stroke-width="4"/>
+            <circle cx="52" cy="48" r="10" fill="#fef08a" opacity="0.8"/>
+            <rect x="55" y="110" width="245" height="62" rx="18" fill="#4c2c72" stroke="#2d1847" stroke-width="4"/>
+            <rect x="48" y="128" width="26" height="44" rx="10" fill="#3f2361" stroke="#2d1847" stroke-width="3"/>
+            <rect x="282" y="128" width="26" height="44" rx="10" fill="#3f2361" stroke="#2d1847" stroke-width="3"/>
+            ${mushaMiniSvg(215, 108, 0.44, 0.98)}
+            <rect x="150" y="102" width="58" height="44" rx="12" fill="#ff6fa5" stroke="#2d1847" stroke-width="3"/>
+            <rect x="222" y="108" width="52" height="38" rx="12" fill="#7dd3fc" stroke="#2d1847" stroke-width="3"/>
+          </svg>`;
+      } else if (round === 1) {
+        // Книжный шкаф: затаился между книгами и горшком
+        return `
+          <svg class="hide-scene-svg" viewBox="0 0 360 210" xmlns="http://www.w3.org/2000/svg" onclick="missedMusha(event)">
+            <rect width="360" height="210" fill="#1a1228"/>
+            <rect x="30" y="16" width="300" height="178" rx="8" fill="#3b2640" stroke="#1f1224" stroke-width="5"/>
+            <rect x="42" y="72" width="276" height="10" fill="#231528"/>
+            <rect x="42" y="132" width="276" height="10" fill="#231528"/>
+            <rect x="58" y="30" width="18" height="42" fill="#ef4444"/><rect x="80" y="36" width="16" height="36" fill="#3b82f6"/>
+            <rect x="102" y="28" width="20" height="44" fill="#10b981"/><rect x="220" y="34" width="18" height="38" fill="#f59e0b"/>
+            <rect x="244" y="28" width="18" height="44" fill="#8b5cf6"/>
+            <rect x="64" y="92" width="20" height="40" fill="#ec4899"/><rect x="90" y="88" width="18" height="44" fill="#14b8a6"/>
+            <rect x="114" y="96" width="22" height="36" fill="#eab308"/>
+            ${mushaMiniSvg(178, 114, 0.36, 0.96)}
+            <rect x="210" y="90" width="18" height="42" fill="#6366f1"/>
+            <rect x="256" y="102" width="32" height="30" rx="6" fill="#b45309"/>
+            <circle cx="272" cy="92" r="14" fill="#22c55e" opacity="0.8"/>
+            <rect x="76" y="148" width="22" height="38" fill="#f43f5e"/><rect x="104" y="152" width="20" height="34" fill="#38bdf8"/>
+            <rect x="246" y="146" width="24" height="40" fill="#a855f7"/>
+          </svg>`;
+      } else if (round === 2) {
+        // Коробки: выглядывает из одной из коробок
+        return `
+          <svg class="hide-scene-svg" viewBox="0 0 360 210" xmlns="http://www.w3.org/2000/svg" onclick="missedMusha(event)">
+            <rect width="360" height="210" fill="#1c1429"/>
+            <rect x="0" y="150" width="360" height="60" fill="#2c1d3d"/>
+            <rect x="26" y="92" width="84" height="72" rx="4" fill="#b07d4f" stroke="#5c3d22" stroke-width="3"/>
+            <rect x="136" y="84" width="88" height="80" rx="4" fill="#c28e5c" stroke="#5c3d22" stroke-width="3"/>
+            <rect x="252" y="102" width="80" height="62" rx="4" fill="#9c6c41" stroke="#5c3d22" stroke-width="3"/>
+            ${mushaMiniSvg(292, 96, 0.34, 0.96)}
+            <path d="M244 104 L264 88 L286 104 Z" fill="#825632"/>
+            <path d="M128 84 L164 68 L190 84 Z" fill="#a8794d"/>
+          </svg>`;
+      } else if (round === 3) {
+        // Балкон: прячется в зелени
+        return `
+          <svg class="hide-scene-svg" viewBox="0 0 360 210" xmlns="http://www.w3.org/2000/svg" onclick="missedMusha(event)">
+            <rect width="360" height="210" fill="#0f172a"/>
+            <rect x="0" y="148" width="360" height="62" fill="#1e293b"/>
+            <line x1="0" y1="95" x2="360" y2="95" stroke="#475569" stroke-width="6"/>
+            <rect x="44" y="128" width="46" height="44" rx="8" fill="#9a3412"/>
+            <circle cx="67" cy="108" r="28" fill="#166534"/><circle cx="52" cy="94" r="18" fill="#15803d"/>
+            <circle cx="84" cy="96" r="18" fill="#16a34a"/>
+            ${mushaMiniSvg(68, 114, 0.30, 0.9)}
+            <rect x="248" y="132" width="52" height="38" rx="8" fill="#7c2d12"/>
+            <circle cx="274" cy="112" r="26" fill="#14532d"/><circle cx="258" cy="98" r="16" fill="#15803d"/>
+            <rect x="160" y="136" width="44" height="32" rx="6" fill="#38bdf8"/>
+          </svg>`;
+      } else {
+        // Гора игрушек (самый сложный)
+        return `
+          <svg class="hide-scene-svg" viewBox="0 0 360 210" xmlns="http://www.w3.org/2000/svg" onclick="missedMusha(event)">
+            <rect width="360" height="210" fill="#1d112b"/>
+            <circle cx="70" cy="138" r="34" fill="#a16207" stroke="#422006" stroke-width="3"/>
+            <circle cx="132" cy="144" r="32" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
+            <circle cx="192" cy="126" r="34" fill="#facc15" stroke="#713f12" stroke-width="3"/>
+            <circle cx="254" cy="142" r="34" fill="#f97316" stroke="#7c2d12" stroke-width="3"/>
+            <circle cx="308" cy="138" r="28" fill="#f472b6" stroke="#831843" stroke-width="3"/>
+            <circle cx="110" cy="98" r="26" fill="#a855f7" stroke="#3b0764" stroke-width="3"/>
+            <circle cx="236" cy="96" r="26" fill="#22c55e" stroke="#14532d" stroke-width="3"/>
+            ${mushaMiniSvg(168, 92, 0.27, 0.92)}
+            <circle cx="164" cy="148" r="24" fill="#94a3b8" stroke="#334155" stroke-width="3"/>
+          </svg>`;
+      }
+    }
+
+    function step3Hide() {
+      if (hideRound >= hideRounds.length) {
+        showToast('Все прятки пройдены! ♡', 'green');
+        setTimeout(step4RLGL, 900);
+        return;
+      }
+      const r = hideRounds[hideRound];
+      document.getElementById('stepBadge').textContent = `Этап 3 из 11 — Прятки (${hideRound + 1}/5)`;
+      mushaMood = 'curious'; renderScene();
+      document.getElementById('catBubble').textContent = `Локация: ${r.title}. Найди и нажми прямо на Мушу на картинке!`;
+      document.getElementById('contentBox').innerHTML = `
+        <div class="hide-scene-wrap">${getHideSceneSvg(hideRound)}</div>
+      `;
+    }
+    function foundMusha(e) {
+      e.stopPropagation();
+      hideRound++; mushaMood = 'happy'; renderScene();
+      showToast('Нашла меня! Мрр~', 'green', 900);
+      setTimeout(step3Hide, 750);
+    }
+    function missedMusha(e) {
+      mushaWrong('Не тут! Ищи внимательнее');
+    }
+
+    // ---------- ЭТАП 4: КРАСНЫЙ СВЕТ, ЗЕЛЁНЫЙ СВЕТ ----------
+    function stopRLGL() {
+      rlglActive = false; rlglHolding = false;
+      clearTimeout(rlglTimer); clearInterval(rlglWalkInterval);
+    }
+    function step4RLGL() {
+      stopRLGL(); rlglActive = true; rlglPos = 4;
+      document.getElementById('stepBadge').textContent = 'Этап 4 из 11 — Красный свет, зелёный свет';
+      mushaMood = 'grumpy'; renderScene();
+      document.getElementById('catBubble').textContent = 'Я не в настроении... Подкрадывайся со вкусняшкой, пока я не смотрю!';
+      document.getElementById('contentBox').innerHTML = `
+        <div class="rlgl-status" id="rlglStatus"><span class="rlgl-light green"></span>Зелёный свет — можно идти!</div>
+        <div class="rlgl-track">
+          <div class="rlgl-girl" id="rlglGirl">
+            <svg viewBox="0 0 60 90" width="48" height="72" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="28" cy="24" rx="16" ry="17" fill="#181822"/>
+              <path d="M12 24 C10 42 12 52 16 54 L40 54 C44 52 46 42 44 24 Z" fill="#181822"/>
+              <circle cx="28" cy="25" r="11" fill="#ffe1d6"/>
+              <circle cx="24" cy="24" r="1.7" fill="#181822"/>
+              <circle cx="32" cy="24" r="1.7" fill="#181822"/>
+              <path d="M25 29 Q28 32 31 29" fill="none" stroke="#d97b7b" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M17 44 L39 44 L44 70 L12 70 Z" fill="#ff4da6"/>
+              <line x1="22" y1="70" x2="22" y2="85" stroke="#ffe1d6" stroke-width="5" stroke-linecap="round"/>
+              <line x1="34" y1="70" x2="34" y2="85" stroke="#ffe1d6" stroke-width="5" stroke-linecap="round"/>
+              <text x="38" y="54" font-size="16">🐟</text>
+            </svg>
+          </div>
+          <div class="rlgl-musha" id="rlglMusha">🐈</div>
+        </div>
+        <button class="rlgl-walk-btn" id="rlglWalkBtn">Держи, чтобы идти к Муше 🐟</button>
+      `;
+      const btn = document.getElementById('rlglWalkBtn');
+      btn.onpointerdown = (e) => { e.preventDefault(); if (rlglActive) rlglHolding = true; };
+      btn.onpointerup = btn.onpointerleave = btn.onpointercancel = () => { rlglHolding = false; };
+      rlglWalkInterval = setInterval(() => {
+        if (!rlglActive || !rlglHolding) return;
+        if (rlglLight === 'red') {
+          rlglHolding = false; rlglPos = 4;
+          document.getElementById('rlglGirl').style.left = rlglPos + '%';
+          mushaWrong('Муша обернулся! Начинай сначала');
+          return;
+        }
+        rlglPos = Math.min(76, rlglPos + 0.85);
+        document.getElementById('rlglGirl').style.left = rlglPos + '%';
+        if (rlglPos >= 76) {
+          stopRLGL(); mushaMood = 'happy'; renderScene();
+          document.getElementById('rlglMusha').textContent = '😻';
+          showToast('Муша получил вкусняшку! ♡', 'green');
+          setTimeout(step5Cups, 1100);
+        }
+      }, 50);
+      setRLGLLight('green');
+    }
+    function setRLGLLight(state) {
+      if (!rlglActive) return;
+      rlglLight = state;
+      const st = document.getElementById('rlglStatus'), me = document.getElementById('rlglMusha');
+      if (!st || !me) return;
+      if (state === 'green') {
+        st.innerHTML = `<span class="rlgl-light green"></span>Зелёный свет — можно идти!`;
+        me.style.transform = 'scaleX(-1)'; me.textContent = '🐈'; mushaMood = 'sleepy'; renderScene();
+        rlglTimer = setTimeout(() => setRLGLLight('yellow'), 1700 + Math.random() * 1400);
+      } else if (state === 'yellow') {
+        st.innerHTML = `<span class="rlgl-light yellow"></span>Осторожно! Муша оборачивается...`;
+        mushaMood = 'curious'; renderScene();
+        rlglTimer = setTimeout(() => setRLGLLight('red'), 650);
+      } else {
+        st.innerHTML = `<span class="rlgl-light red"></span>Красный свет — СТОЙ!`;
+        me.style.transform = 'scaleX(1)'; me.textContent = '😾'; mushaMood = 'grumpy'; renderScene();
+        rlglTimer = setTimeout(() => setRLGLLight('green'), 1300 + Math.random() * 1100);
+      }
+    }
+
+    // ---------- ЭТАП 5: НАПЁРСТКИ (КОРОБКИ С ВКУСНЯШКОЙ) ----------
+    function step5Cups() {
+      cupRound = 0;
+      startCupRound();
+    }
+    function startCupRound() {
+      if (cupRound >= 3) {
+        showToast('Глаз-алмаз! Все 3 раунда пройдены ♡', 'green');
+        setTimeout(step6Catch, 1000);
+        return;
+      }
+      cupCanPick = false;
+      cupTarget = Math.floor(Math.random() * 3);
+      cupSlots = [0, 1, 2];
+      document.getElementById('stepBadge').textContent = `Этап 5 из 11 — Напёрстки (${cupRound + 1}/3)`;
+      mushaMood = 'curious'; renderScene();
+      document.getElementById('catBubble').textContent = 'Следи за рыбкой под коробкой!';
+
+      document.getElementById('contentBox').innerHTML = `
+        <div class="cups-arena" id="cupsArena">
+          ${[0,1,2].map(id => `
+            <div class="cup-wrap" id="cup${id}" onclick="pickCup(${id})">
+              <div class="cup-box">📦</div>
+              <div class="cup-fish">🐟</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="mini-score" id="cupHint">Запоминай...</div>
+      `;
+      layoutCups();
+      const targetEl = document.getElementById(`cup${cupTarget}`);
+      targetEl.classList.add('lifted', 'show-fish');
+
+      setTimeout(() => {
+        targetEl.classList.remove('lifted', 'show-fish');
+        document.getElementById('cupHint').textContent = 'Перемешиваю...';
+        let swaps = 3 + cupRound;
+        const speed = Math.max(680, 920 - cupRound * 100);
+        const shuffle = setInterval(() => {
+          const a = Math.floor(Math.random() * 3);
+          let b = Math.floor(Math.random() * 3);
+          while (b === a) b = Math.floor(Math.random() * 3);
+          const tmp = cupSlots[a]; cupSlots[a] = cupSlots[b]; cupSlots[b] = tmp;
+          layoutCups();
+          swaps--;
+          if (swaps <= 0) {
+            clearInterval(shuffle);
+            cupCanPick = true;
+            document.getElementById('cupHint').textContent = 'Где рыбка? Нажми на коробку!';
+          }
+        }, speed);
+      }, 950);
+    }
+    function layoutCups() {
+      const xs = [-96, 0, 96];
+      cupSlots.forEach((cupId, slotIdx) => {
+        const el = document.getElementById(`cup${cupId}`);
+        if (el) el.style.transform = `translateX(${xs[slotIdx]}px)`;
+      });
+    }
+    function pickCup(id) {
+      if (!cupCanPick) return;
+      cupCanPick = false;
+      const el = document.getElementById(`cup${id}`);
+      el.classList.add('lifted');
+      if (id === cupTarget) {
+        el.classList.add('show-fish');
+        cupRound++;
+        mushaMood = 'happy'; renderScene();
+        showToast('Угадала! Мрр~', 'green', 950);
+        setTimeout(startCupRound, 950);
+      } else {
+        document.getElementById(`cup${cupTarget}`).classList.add('lifted', 'show-fish');
+        mushaWrong('Мимо! Перемешиваю заново');
+        setTimeout(startCupRound, 1150);
+      }
+    }
+
+    // ---------- ЭТАП 6: ЛОВИ РЫБКИ / КЛУБОЧКИ ----------
+    function stopCatch() { catchActive = false; clearInterval(catchInterval); }
+    function step6Catch() {
+      stopCatch(); catchActive = true; catchScore = 0;
+      document.getElementById('stepBadge').textContent = `Этап 6 из 11 — Лови рыбки (${catchScore}/${catchTarget})`;
+      mushaMood = 'happy'; renderScene();
+      document.getElementById('catBubble').textContent = 'Лови 🐟, 🧶 и ♡! Только не трогай 🥒 и 🥿!';
+      document.getElementById('contentBox').innerHTML = `
+        <div class="mini-score" id="catchScoreText">Поймано: 0 / ${catchTarget}</div>
+        <div class="catch-arena" id="catchArena"></div>
+      `;
+      catchInterval = setInterval(spawnFallingItem, 650);
+    }
+    function spawnFallingItem() {
+      if (!catchActive) return;
+      const arena = document.getElementById('catchArena');
+      if (!arena) return;
+      const isBad = Math.random() < 0.28;
+      const good = ['🐟', '🧶', '💗'];
+      const bad = ['🥒', '🥿'];
+      const el = document.createElement('div');
+      el.className = 'falling-item';
+      el.textContent = isBad ? bad[Math.floor(Math.random() * bad.length)] : good[Math.floor(Math.random() * good.length)];
+      el.style.left = (8 + Math.random() * 78) + '%';
+      arena.appendChild(el);
+
+      let y = -40;
+      const fallSpeed = 2.6 + Math.random() * 1.8;
+      const fallTimer = setInterval(() => {
+        if (!catchActive) { clearInterval(fallTimer); el.remove(); return; }
+        y += fallSpeed;
+        el.style.top = y + 'px';
+        if (y > 230) { clearInterval(fallTimer); el.remove(); }
+      }, 20);
+
+      el.onpointerdown = () => {
+        if (!catchActive) return;
+        clearInterval(fallTimer); el.remove();
+        if (isBad) {
+          catchScore = Math.max(0, catchScore - 1);
+          mushaWrong('Фу, убери это!');
+        } else {
+          catchScore++;
+          mushaMood = 'happy'; renderScene();
+        }
+        document.getElementById('catchScoreText').textContent = `Поймано: ${catchScore} / ${catchTarget}`;
+        document.getElementById('stepBadge').textContent = `Этап 6 из 11 — Лови рыбки (${catchScore}/${catchTarget})`;
+        if (catchScore >= catchTarget) {
+          stopCatch();
+          showToast('Муша наелся! Идём дальше ♡', 'green');
+          setTimeout(step7Memory, 1000);
+        }
+      };
+    }
+
+    // ---------- ЭТАП 7: МЕМОРИ (4x4) ----------
+    function step7Memory() {
+      const icons = ['🐱', '🐈', '🐷', '🐟', '♡', '🛏', '🐾', '👑'];
+      memCards = [...icons, ...icons].sort(() => Math.random() - 0.5);
+      memFlipped = []; memMatched = 0; memLock = false;
+      document.getElementById('stepBadge').textContent = 'Этап 7 из 11 — Мемори';
+      mushaMood = 'curious'; renderScene();
+      document.getElementById('catBubble').textContent = 'Найди все 8 пар! Потренируем память.';
+      document.getElementById('contentBox').innerHTML = `
+        <div class="mem-grid">${memCards.map((ic, i) => `
+          <div class="mem-card" id="mem${i}" onclick="flipMem(${i})">❓</div>
+        `).join('')}</div>
+      `;
+    }
+    function flipMem(i) {
+      if (memLock || memFlipped.includes(i)) return;
+      const el = document.getElementById(`mem${i}`);
+      if (el.classList.contains('matched')) return;
+      el.classList.add('flipped');
+      el.textContent = memCards[i];
+      memFlipped.push(i);
+      if (memFlipped.length === 2) {
+        memLock = true;
+        const [a, b] = memFlipped;
+        if (memCards[a] === memCards[b]) {
+          document.getElementById(`mem${a}`).classList.add('matched');
+          document.getElementById(`mem${b}`).classList.add('matched');
+          memMatched++; memFlipped = []; memLock = false;
+          mushaMood = 'happy'; renderScene();
+          if (memMatched >= 8) {
+            showToast('Все пары найдены! Умничка ♡', 'green');
+            setTimeout(step8Laser, 950);
+          }
+        } else {
+          setTimeout(() => {
+            const ea = document.getElementById(`mem${a}`), eb = document.getElementById(`mem${b}`);
+            if (ea && eb) {
+              ea.classList.remove('flipped'); eb.classList.remove('flipped');
+              ea.textContent = '❓'; eb.textContent = '❓';
+            }
+            memFlipped = []; memLock = false;
+          }, 650);
+        }
+      }
+    }
+
+    // ---------- ЭТАП 8: ПОЙМАЙ ЛАЗЕРНУЮ УКАЗКУ ----------
+    function stopLaser() { laserActive = false; clearInterval(laserTimer); }
+    function step8Laser() {
+      stopLaser(); laserActive = true; laserHits = 0;
+      document.getElementById('stepBadge').textContent = `Этап 8 из 11 — Лазер (0/${laserTarget})`;
+      mushaMood = 'happy'; renderScene();
+      document.getElementById('catBubble').textContent = 'Поймай красную точку 10 раз! Она шустрая!';
+      document.getElementById('contentBox').innerHTML = `
+        <div class="mini-score" id="laserScore">Попаданий: 0 / ${laserTarget}</div>
+        <div class="laser-arena" id="laserArena">
+          <div class="laser-dot" id="laserDot" onclick="hitLaser()"></div>
+        </div>
+      `;
+      moveLaser();
+      laserTimer = setInterval(moveLaser, 950);
+    }
+    function moveLaser() {
+      if (!laserActive) return;
+      const dot = document.getElementById('laserDot');
+      if (!dot) return;
+      dot.style.left = (14 + Math.random() * 72) + '%';
+      dot.style.top = (16 + Math.random() * 68) + '%';
+    }
+    function hitLaser() {
+      if (!laserActive) return;
+      laserHits++;
+      document.getElementById('laserScore').textContent = `Попаданий: ${laserHits} / ${laserTarget}`;
+      document.getElementById('stepBadge').textContent = `Этап 8 из 11 — Лазер (${laserHits}/${laserTarget})`;
+      if (laserHits >= laserTarget) {
+        stopLaser();
+        showToast('Лазер пойман! ♡', 'green');
+        setTimeout(step9Rhythm, 900);
+        return;
+      }
+      moveLaser();
+      clearInterval(laserTimer);
+      laserTimer = setInterval(moveLaser, Math.max(480, 950 - laserHits * 42));
+    }
+
+    // ---------- ЭТАП 9: РИТМ-КЛИКЕР "НЕ РАЗБУДИ ВАСЮ" ----------
+    function stopRhythm() { rhythmActive = false; cancelAnimationFrame(rhythmRaf); }
+    function step9Rhythm() {
+      stopRhythm(); rhythmActive = true; rhythmHits = 0; rhythmPos = 0; rhythmDir = 1;
+      vasyaState = 'sleep'; renderScene();
+      document.getElementById('stepBadge').textContent = `Этап 9 из 11 — Не разбуди Васю (0/${rhythmTarget})`;
+      mushaMood = 'sleepy'; renderScene();
+      document.getElementById('catBubble').textContent = 'Тсс... Вася спит! Жми ровно в зелёную зону (3 раза).';
+      document.getElementById('contentBox').innerHTML = `
+        <div class="mini-score" id="rhythmScore">Удачных шагов: 0 / ${rhythmTarget}</div>
+        <div class="rhythm-bar">
+          <div class="rhythm-zone" id="rhythmZone"></div>
+          <div class="rhythm-cursor" id="rhythmCursor"></div>
+        </div>
+        <button class="vn-choice play-btn" onclick="hitRhythm()">ТИХО ПРОЙТИ!</button>
+      `;
+      placeRhythmZone();
+      rhythmLoop();
+    }
+    function placeRhythmZone() {
+      rhythmZoneWidth = 24 - rhythmHits * 3;
+      rhythmZoneStart = 12 + Math.random() * (76 - rhythmZoneWidth);
+      const z = document.getElementById('rhythmZone');
+      if (z) { z.style.left = rhythmZoneStart + '%'; z.style.width = rhythmZoneWidth + '%'; }
+    }
+    function rhythmLoop() {
+      if (!rhythmActive) return;
+      const speed = 1.15 + rhythmHits * 0.28;
+      rhythmPos += rhythmDir * speed;
+      if (rhythmPos >= 96) { rhythmPos = 96; rhythmDir = -1; }
+      if (rhythmPos <= 0) { rhythmPos = 0; rhythmDir = 1; }
+      const c = document.getElementById('rhythmCursor');
+      if (c) c.style.left = rhythmPos + '%';
+      rhythmRaf = requestAnimationFrame(rhythmLoop);
+    }
+    function hitRhythm() {
+      if (!rhythmActive) return;
+      if (rhythmPos >= rhythmZoneStart - 1 && rhythmPos <= rhythmZoneStart + rhythmZoneWidth + 1) {
+        rhythmHits++;
+        document.getElementById('rhythmScore').textContent = `Удачных шагов: ${rhythmHits} / ${rhythmTarget}`;
+        document.getElementById('stepBadge').textContent = `Этап 9 из 11 — Не разбуди Васю (${rhythmHits}/${rhythmTarget})`;
+        showToast('Тихонько прошла!', 'green', 800);
+        if (rhythmHits >= rhythmTarget) {
+          stopRhythm();
+          showToast('Ключик у нас! Вася даже не проснулась ♡', 'green');
+          setTimeout(step10Words, 1000);
+        } else {
+          placeRhythmZone();
+        }
+      } else {
+        rhythmHits = 0;
+        vasyaState = 'awake'; mushaWrong('Мяу! Вася проснулась! Заново');
+        document.getElementById('rhythmScore').textContent = `Удачных шагов: 0 / ${rhythmTarget}`;
+        document.getElementById('stepBadge').textContent = `Этап 9 из 11 — Не разбуди Васю (0/${rhythmTarget})`;
+        setTimeout(() => { if (rhythmActive) { vasyaState = 'sleep'; renderScene(); placeRhythmZone(); } }, 750);
+      }
+    }
+
+    // ---------- ЭТАП 10: ФИЛВОРД / СОБЕРИ СЛОВО ----------
+    function step10Words() {
+      wordIdx = 0;
+      startWordRound();
+    }
+    function startWordRound() {
+      if (wordIdx >= wordList.length) {
+        showToast('Все слова собраны! Остались финальные вопросы ♡', 'green');
+        setTimeout(step11Q1, 1000);
+        return;
+      }
+      const target = wordList[wordIdx];
+      wordBuilt = '';
+      const chars = target.split('').map((ch, idx) => ({ ch, id: idx, used: false }));
+      wordBtns = chars.sort(() => Math.random() - 0.5);
+      document.getElementById('stepBadge').textContent = `Этап 10 из 11 — Собери слово (${wordIdx + 1}/${wordList.length})`;
+      mushaMood = 'curious'; renderScene();
+      document.getElementById('catBubble').textContent = `Собери слово из букв! Подсказка: ${target.length} букв.`;
+      renderWordUI();
+    }
+    function renderWordUI() {
+      document.getElementById('contentBox').innerHTML = `
+        <div class="word-preview">${wordBuilt || '...'}</div>
+        <div class="letters-grid">${wordBtns.map((b, i) => `
+          <button class="letter-btn ${b.used ? 'used' : ''}" onclick="pickLetter(${i})">${b.ch}</button>
+        `).join('')}</div>
+        <button class="vn-choice" style="padding:9px;font-size:0.82rem;opacity:0.85;" onclick="resetWord()">Сбросить буквы</button>
+      `;
+    }
+    function pickLetter(i) {
+      if (wordBtns[i].used) return;
+      wordBtns[i].used = true;
+      wordBuilt += wordBtns[i].ch;
+      renderWordUI();
+      const target = wordList[wordIdx];
+      if (wordBuilt.length === target.length) {
+        if (wordBuilt === target) {
+          wordIdx++;
+          mushaMood = 'happy'; renderScene();
+          showToast(`Слово «${target}» готово!`, 'green', 900);
+          setTimeout(startWordRound, 750);
+        } else {
+          mushaWrong('Не то слово! Попробуй снова');
+          setTimeout(resetWord, 550);
+        }
+      }
+    }
+    function resetWord() {
+      wordBuilt = '';
+      wordBtns.forEach(b => b.used = false);
+      renderWordUI();
+    }
+
+    // ---------- ЭТАП 11: ФИНАЛЬНЫЕ ВОПРОСЫ ПРО НАС ----------
+    let centerMode = 'musha'; // 'musha' | 'lera' | 'vasya'
+    let storyRunId = 0;
+    let finalTimerInterval = null;
+    let finalAnimInterval = null;
+
+    function setSpeaker(who) {
+      const lbl = document.getElementById('speakerLabel');
+      if (who === 'lera') {
+        lbl.textContent = 'Лера';
+        lbl.classList.add('show');
+      } else {
+        lbl.classList.remove('show');
+      }
+    }
+
+    function renderCenterActor(actor, mood = 'curious') {
+      const svg = document.getElementById('sceneSvg');
+      setSpeaker(actor === 'lera' ? 'lera' : null);
+
+      if (actor === 'lera') {
+        // Рыжий котик (Лера) в центре
+        let face = mood === 'happy'
+          ? `<path d="M146 75 Q152 67 158 75 M182 75 Q188 67 194 75" fill="none" stroke="#4a2c1d" stroke-width="4" stroke-linecap="round"/>
+             <path d="M164 84 Q170 94 176 84 Z" fill="#ff7aa2" stroke="#4a2c1d" stroke-width="2.6" stroke-linejoin="round"/>`
+          : `<circle cx="152" cy="74" r="5" fill="#4a2c1d"/><circle cx="188" cy="74" r="5" fill="#4a2c1d"/>
+             <path d="M165 85 Q170 90 175 85" fill="none" stroke="#4a2c1d" stroke-width="3" stroke-linecap="round"/>`;
+        svg.innerHTML = `
+          <g class="musha-group">
+            <path d="M126 108 C104 102 104 82 118 86 C124 88 124 98 130 100" fill="#f7b267" stroke="#4a2c1d" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M124 80 C122 52 138 36 170 36 C202 36 218 52 216 80 C216 112 198 126 170 126 C142 126 124 112 124 80 Z" fill="#fffaf3" stroke="#4a2c1d" stroke-width="4.8" stroke-linejoin="round"/>
+            <path d="M132 50 C128 30 144 26 154 42 M208 50 C212 30 196 26 186 42" fill="#f7b267" stroke="#4a2c1d" stroke-width="4.8" stroke-linejoin="round"/>
+            <path d="M138 50 C154 36 186 36 202 50 C186 62 154 62 138 50 Z" fill="#f7b267" opacity="0.9"/>
+            <ellipse cx="142" cy="86" rx="7" ry="4.5" fill="#ff9eb5" opacity="0.72"/>
+            <ellipse cx="198" cy="86" rx="7" ry="4.5" fill="#ff9eb5" opacity="0.72"/>
+            ${face}
+          </g>`;
+      } else if (actor === 'vasya') {
+        // Вася в центре экрана (вместо Муши)
+        svg.innerHTML = `
+          <g class="musha-group">
+            <path d="M128 110 C106 104 108 82 122 86" fill="none" stroke="#4a403a" stroke-width="7" stroke-linecap="round"/>
+            <path d="M128 80 C126 52 142 38 170 38 C198 38 214 52 212 80 C212 110 196 126 170 126 C144 126 128 110 128 80 Z" fill="#7c6f64" stroke="#2d2622" stroke-width="4.8" stroke-linejoin="round"/>
+            <path d="M136 48 L128 24 L152 40 M204 48 L212 24 L188 40" fill="#7c6f64" stroke="#2d2622" stroke-width="4.5" stroke-linejoin="round"/>
+            <path d="M160 44 L160 54 M170 42 L170 53 M180 44 L180 54" stroke="#2d2622" stroke-width="3" stroke-linecap="round"/>
+            <ellipse cx="170" cy="92" rx="18" ry="12" fill="#f7f3ee"/>
+            <circle cx="154" cy="74" r="6.5" fill="#d8e2dc" stroke="#2d2622" stroke-width="2.4"/>
+            <circle cx="186" cy="74" r="6.5" fill="#d8e2dc" stroke="#2d2622" stroke-width="2.4"/>
+            <circle cx="154" cy="74" r="3.8" fill="#1e1a18"/>
+            <circle cx="186" cy="74" r="3.8" fill="#1e1a18"/>
+            <circle cx="156" cy="72" r="1.4" fill="#fff"/>
+            <circle cx="188" cy="72" r="1.4" fill="#fff"/>
+            <polygon points="166,85 174,85 170,90" fill="#e5989b"/>
+          </g>`;
+      } else {
+        mushaMood = mood;
+        renderScene();
+      }
+    }
+
+    function step11Q1() {
+      document.getElementById('stepBadge').textContent = 'Финальные вопросы — 1';
+      renderCenterActor('lera', 'curious');
+      document.getElementById('catBubble').textContent = 'Помнишь, когда мы познакомились?';
+      document.getElementById('contentBox').innerHTML = `
+        <button class="vn-choice" onclick="mushaWrong()">12 сентября 2024</button>
+        <button class="vn-choice" onclick="q1Right()">5 октября 2024</button>
+        <button class="vn-choice" onclick="mushaWrong()">18 ноября 2024</button>
+      `;
+    }
+    function q1Right() {
+      renderCenterActor('lera', 'happy');
+      showToast('Правильно! ♡', 'green');
+      setTimeout(step11Q2, 850);
+    }
+
+    function step11Q2() {
+      document.getElementById('stepBadge').textContent = 'Финальные вопросы — 2';
+      setSpeaker(null);
+      mushaMood = 'curious'; vasyaState = 'awake'; renderScene();
+      document.getElementById('catBubble').textContent = 'Кто это рядом со мной?';
+      document.getElementById('contentBox').innerHTML = `
+        <button class="vn-choice" onclick="mushaWrong()">Мурка</button>
+        <button class="vn-choice" onclick="q2Right()">Вася</button>
+        <button class="vn-choice" onclick="mushaWrong()">Соня</button>
+      `;
+    }
+    function q2Right() {
+      mushaMood = 'happy'; vasyaState = 'sleep'; renderScene();
+      showToast('Точно! Вася пошла спать', 'green');
+      setTimeout(step11Q3, 950);
+    }
+
+    function step11Q3() {
+      document.getElementById('stepBadge').textContent = 'Финальные вопросы — 3';
+      setSpeaker(null);
+      mushaMood = 'curious'; akakiyState = 'awake'; renderScene();
+      document.getElementById('catBubble').textContent = 'Кто это рядом со мной?';
+      document.getElementById('contentBox').innerHTML = `
+        <button class="vn-choice" onclick="mushaWrong()">Боря</button>
+        <button class="vn-choice" onclick="mushaWrong()">Хрюша</button>
+        <button class="vn-choice" onclick="q3Right()">Акакий</button>
+      `;
+    }
+    function q3Right() {
+      mushaMood = 'happy'; akakiyState = 'sleep'; renderScene();
+      showToast('Верно! Акакий лёг рядом с Васей', 'green');
+      setTimeout(step11LoveMusha, 950);
+    }
+
+    // Вопрос: Ты меня любишь? (Муша)
+    function step11LoveMusha() {
+      document.getElementById('stepBadge').textContent = 'Вопрос от Муши';
+      setSpeaker(null);
+      mushaMood = 'curious'; renderScene();
+      document.getElementById('catBubble').textContent = 'Ты меня любишь?';
+      document.getElementById('contentBox').innerHTML = `
+        <button class="vn-choice" onclick="answerLoveMusha()">Да!</button>
+        <button class="vn-choice" onclick="answerLoveMusha()">Конечно</button>
+        <button class="vn-choice" onclick="answerLoveMusha()">Очень люблю</button>
+      `;
+    }
+    function answerLoveMusha() {
+      mushaMood = 'happy'; renderScene();
+      showToast('Муша тоже тебя любит!', 'pink', 3000);
+      setTimeout(step11LoveVasya, 1500);
+    }
+
+    // Вопрос: А меня? (Вася в центре экрана)
+    function step11LoveVasya() {
+      document.getElementById('stepBadge').textContent = 'Вопрос от Васи';
+      renderCenterActor('vasya', 'curious');
+      document.getElementById('catBubble').textContent = 'А меня?';
+      document.getElementById('contentBox').innerHTML = `
+        <button class="vn-choice" onclick="answerLoveVasya()">Да, Васенька</button>
+        <button class="vn-choice" onclick="answerLoveVasya()">Люблю тебя</button>
+        <button class="vn-choice" onclick="answerLoveVasya()">Конечно</button>
+      `;
+    }
+    function answerLoveVasya() {
+      showToast('Вася тоже тебя очень любит', 'pink', 3000);
+      setTimeout(step11LoveCount, 1500);
+    }
+
+    // Вопрос: Сколько раз говорили что любим? (Лера)
+    function step11LoveCount() {
+      vasyaState = 'sleep';
+      document.getElementById('stepBadge').textContent = 'Вопрос от Леры';
+      renderCenterActor('lera', 'curious');
+      document.getElementById('catBubble').textContent = 'Как думаешь, сколько раз мы с тобой говорили друг другу что любим?';
+      document.getElementById('contentBox').innerHTML = `
+        <button class="vn-choice" onclick="loveCountRight()">Около 15 тысяч раз</button>
+        <button class="vn-choice" onclick="showToast('Не-а, гораздо больше!', 'orange', 2200)">Около 10 тысяч раз</button>
+        <button class="vn-choice" onclick="showToast('Не-а, гораздо больше!', 'orange', 2200)">Около 2 тысяч раз</button>
+      `;
+    }
+    function loveCountRight() {
+      renderCenterActor('lera', 'happy');
+      showToast('Правильно! ♡', 'green', 1200);
+      setTimeout(step11AskStory, 1000);
+    }
+
+    // Вопрос: Хочешь, расскажу, как влюбилась в тебя?
+    function step11AskStory() {
+      document.getElementById('stepBadge').textContent = 'От Леры';
+      renderCenterActor('lera', 'curious');
+      document.getElementById('catBubble').textContent = 'Хочешь, расскажу, как влюбилась в тебя?';
+      document.getElementById('contentBox').innerHTML = `
+        <button class="vn-choice play-btn" onclick="startLeraStory()">Да, расскажи</button>
+        <button class="vn-choice" onclick="confirmSkipStory()">Нет..</button>
+      `;
+    }
+
+    function confirmSkipStory() {
+      const box = document.getElementById('modalBox');
+      box.className = 'modal-box';
+      box.innerHTML = `
+        <h2>Ты уверена?</h2>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+          <button class="modal-btn" onclick="closeModal(); showCongratsModal();">Да</button>
+          <button class="modal-btn green" onclick="closeModal();">Нет</button>
+        </div>
+      `;
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+
+    // Рассказ Леры в чате — по нажатию на экран (как в Клубе Романтики)
+    let storyLines = [];
+    let storyIdx = 0;
+
+    function startLeraStory() {
+      storyRunId++;
+      document.getElementById('stepBadge').textContent = 'История Леры';
+      renderCenterActor('lera', 'happy');
+      document.getElementById('catBubble').textContent = 'Нажимай на экран, когда дочитаешь ♡';
+
+      storyLines = [
+        'Ты понравилась мне сразу, как только ты написала мне, я надеялась, что мы с тобой будем общаться, потому что я хотела с тобой дружить',
+        'Твоё общение и теплые слова привлекали меня, ты была для меня такой ласковой теплой, что хотелось тебя спрятать от всех',
+        'У нас были недопонимания и частая ревность с моей стороны, я уже тогда хотела, чтобы ты была лишь моей, но..',
+        'Мне было тяжело держать свои эмоции под контролем. Я влюблялась в тебя с каждым днем все сильнее и хотелось проводить с тобой все моё время',
+        'Помнишь как мы отмечали твоё день рождения в Аризоне? Я очень хорошо помню этот день, надеюсь ты тоже не забыла',
+        'Я очень хотела делать тебя счастливой и я надеюсь что ты была счастлива со мной',
+        'Ты — единственная, ради кого я могу поменять свои планы, поставить тебя на первое место, обдумывать совместное будущее',
+        'Ты — мой мир',
+        'И я очень тебя люблю. Все еще.'
+      ];
+      storyIdx = 0;
+
+      const box = document.getElementById('contentBox');
+      box.innerHTML = `
+        <div class="story-tap-area" id="storyTapArea" onclick="nextStoryLine()">
+          <div class="story-chat" id="storyChat"></div>
+          <div class="story-hint" id="storyHint">Нажми, чтобы продолжить ▾</div>
+        </div>
+      `;
+      nextStoryLine();
+    }
+
+    function nextStoryLine() {
+      const chat = document.getElementById('storyChat');
+      const hint = document.getElementById('storyHint');
+      const area = document.getElementById('storyTapArea');
+      if (!chat || storyIdx >= storyLines.length) return;
+
+      const msg = document.createElement('div');
+      msg.className = 'story-msg';
+      msg.textContent = storyLines[storyIdx];
+      chat.appendChild(msg);
+      chat.scrollTop = chat.scrollHeight;
+      storyIdx++;
+
+      if (storyIdx >= storyLines.length) {
+        if (hint) hint.remove();
+        if (area) area.onclick = null;
+        document.getElementById('catBubble').textContent = 'Я всё сказала... ♡';
+        const btns = document.createElement('div');
+        btns.style.display = 'flex';
+        btns.style.flexDirection = 'column';
+        btns.style.gap = '8px';
+        btns.style.marginTop = '8px';
+        btns.innerHTML = `
+          <button class="vn-choice play-btn" onclick="showCongratsModal()">И я тебя люблю</button>
+          <button class="vn-choice" onclick="showToast('Нажми на первый вариант ♡', 'pink', 2000)">???</button>
+        `;
+        document.getElementById('contentBox').appendChild(btns);
+      }
+    }
+
+    // Окно поздравления со всеми 4 персонажами (без подписей)
+    function showCongratsModal() {
+      const box = document.getElementById('modalBox');
+      box.className = 'modal-box';
+      box.innerHTML = `
+        <svg class="all-pets-svg" viewBox="0 0 340 120" xmlns="http://www.w3.org/2000/svg">
+          <!-- Рыжий котик -->
+          <g transform="translate(10, 12) scale(0.66)">
+            <circle cx="60" cy="70" r="42" fill="#fffaf3" stroke="#4a2c1d" stroke-width="6"/>
+            <path d="M26 42 C20 18 38 14 48 34 M94 42 C100 18 82 14 72 34" fill="#f7b267" stroke="#4a2c1d" stroke-width="5.5"/>
+            <path d="M30 46 C46 32 74 32 90 46 C74 58 46 58 30 46 Z" fill="#f7b267"/>
+            <path d="M40 72 Q46 64 52 72 M68 72 Q74 64 80 72" fill="none" stroke="#4a2c1d" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M55 82 Q60 90 65 82 Z" fill="#ff7aa2" stroke="#4a2c1d" stroke-width="2.5"/>
+          </g>
+          <!-- Серый котик Муша -->
+          <g transform="translate(92, 12) scale(0.66)">
+            <circle cx="60" cy="70" r="42" fill="#b4adb0" stroke="#363235" stroke-width="6"/>
+            <path d="M24 44 C12 42 10 60 22 64 Z M96 44 C108 42 110 60 98 64 Z" fill="#9a9396" stroke="#363235" stroke-width="5"/>
+            <path d="M40 72 Q46 64 52 72 M68 72 Q74 64 80 72" fill="none" stroke="#363235" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M55 82 Q60 90 65 82 Z" fill="#ff7aa2" stroke="#363235" stroke-width="2.5"/>
+          </g>
+          <!-- Кошечка Вася -->
+          <g transform="translate(174, 14) scale(0.66)">
+            <circle cx="60" cy="70" r="40" fill="#7c6f64" stroke="#2d2622" stroke-width="6"/>
+            <path d="M28 42 L20 14 L46 34 M92 42 L100 14 L74 34" fill="#7c6f64" stroke="#2d2622" stroke-width="5.5"/>
+            <ellipse cx="60" cy="84" rx="16" ry="10" fill="#f7f3ee"/>
+            <path d="M40 68 Q46 62 52 68 M68 68 Q74 62 80 68" fill="none" stroke="#2d2622" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <!-- Свинка Акакий -->
+          <g transform="translate(252, 16) scale(0.66)">
+            <ellipse cx="60" cy="70" rx="42" ry="38" fill="#ffb6c8" stroke="#6b3446" stroke-width="6"/>
+            <path d="M26 42 C18 22 36 18 42 36 M94 42 C102 22 84 18 78 36" fill="#ff9eb5" stroke="#6b3446" stroke-width="5"/>
+            <path d="M40 66 Q46 60 52 66 M68 66 Q74 60 80 66" fill="none" stroke="#3a1c26" stroke-width="4" stroke-linecap="round"/>
+            <ellipse cx="60" cy="80" rx="14" ry="9" fill="#ff8fa8" stroke="#6b3446" stroke-width="3"/>
+          </g>
+        </svg>
+        <h2 style="color:#ff85c0;">С днем рождения, любимая!</h2>
+        <p style="font-size:0.9rem;">Мы с Васей, Мушей и Акакием поздравляем тебя ♡ Оставайся всегда такой же невероятно красивой и ласковой, ты прекрасна во всем и мы все в тебя верим!</p>
+        <button class="modal-btn" onclick="openFinalScreen()">♡</button>
+      `;
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    // Финальная заставка: два котика (Рыжий и Чёрный) — объятия, поцелуи, лижутся + живой таймер
+    function openFinalScreen() {
+      closeModal();
+      document.getElementById('gameScreen').classList.remove('active');
+      document.getElementById('finalScreen').classList.add('active');
+
+      const frames = ['hug', 'kiss', 'lick'];
+      let fi = 0;
+      const drawFinalCats = (state) => {
+        const svg = document.getElementById('finalCatsSvg');
+        let gx = state === 'hug' ? 88 : state === 'kiss' ? 96 : 94;
+        let bx = state === 'hug' ? 192 : state === 'kiss' ? 184 : 186;
+        let fx = state === 'hug'
+          ? `<text x="130" y="34" font-size="24" fill="#ff4da6">♡</text>`
+          : state === 'kiss'
+            ? `<text x="128" y="38" font-size="24">💋</text>`
+            : `<text x="130" y="34" font-size="22" fill="#ff85c0">💕</text>`;
+        svg.innerHTML = `
+          ${fx}
+          <!-- Рыжий котик -->
+          <g transform="translate(${gx}, 105)">
+            <ellipse cx="0" cy="0" rx="50" ry="46" fill="#fffaf3" stroke="#4a2c1d" stroke-width="5.5"/>
+            <path d="M-36 -26 C-42 -50 -20 -52 -10 -34 M28 -26 C36 -50 16 -52 6 -34" fill="#f7b267" stroke="#4a2c1d" stroke-width="5"/>
+            <path d="M-34 -24 C-16 -40 16 -40 34 -24 C16 -10 -16 -10 -34 -24 Z" fill="#f7b267"/>
+            <path d="M-20 -2 Q-12 -10 -4 -2 M8 -2 Q16 -10 24 -2" fill="none" stroke="#4a2c1d" stroke-width="4" stroke-linecap="round"/>
+            <path d="M-2 10 Q4 18 10 10 Z" fill="#ff7aa2" stroke="#4a2c1d" stroke-width="2.5"/>
+          </g>
+          <!-- Чёрный котик -->
+          <g transform="translate(${bx}, 105)">
+            <ellipse cx="0" cy="0" rx="50" ry="46" fill="#2c2433" stroke="#140f1a" stroke-width="5.5"/>
+            <path d="M-34 -26 C-40 -50 -18 -52 -8 -34 M30 -26 C38 -50 18 -52 8 -34" fill="#2c2433" stroke="#140f1a" stroke-width="5"/>
+            <path d="M-22 -2 Q-14 -10 -6 -2 M6 -2 Q14 -10 22 -2" fill="none" stroke="#ffd6ec" stroke-width="4" stroke-linecap="round"/>
+            <path d="M-4 10 Q2 18 8 10 Z" fill="#ff7aa2"/>
+          </g>
+        `;
+      };
+      drawFinalCats(frames[0]);
+      clearInterval(finalAnimInterval);
+      finalAnimInterval = setInterval(() => {
+        fi = (fi + 1) % frames.length;
+        drawFinalCats(frames[fi]);
+      }, 1800);
+
+      const start = new Date('2024-10-05T00:00:00');
+      const plural = (n, a, b, c) => {
+        const m100 = n % 100, m10 = n % 10;
+        if (m100 >= 11 && m100 <= 14) return c;
+        if (m10 === 1) return a;
+        if (m10 >= 2 && m10 <= 4) return b;
+        return c;
+      };
+      const updateFinalTimer = () => {
+        const now = new Date();
+        let years = now.getFullYear() - start.getFullYear();
+        let months = now.getMonth() - start.getMonth();
+        let days = now.getDate() - start.getDate();
+        if (days < 0) { months--; days += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
+        if (months < 0) { years--; months += 12; }
+        let sec = Math.max(0, Math.floor((now - start) / 1000));
+        sec %= 86400;
+        const hrs = Math.floor(sec / 3600); sec %= 3600;
+        const mins = Math.floor(sec / 60); const secs = sec % 60;
+        document.getElementById('finalTimer').innerHTML =
+          `Мы вместе уже<br><b>${years}</b> ${plural(years,'год','года','лет')}, <b>${months}</b> ${plural(months,'месяц','месяца','месяцев')}, <b>${days}</b> ${plural(days,'день','дня','дней')},<br><b>${hrs}</b> ч. <b>${mins}</b> мин. <b>${secs}</b> сек.`;
+      };
+      updateFinalTimer();
+      clearInterval(finalTimerInterval);
+      finalTimerInterval = setInterval(updateFinalTimer, 1000);
+    }
+
+    // ---------- АНИМИРОВАННАЯ САКУРА НА ЗАСТАВКЕ ----------
+    (function initSakura() {
+      const canvas = document.getElementById('sakuraCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w, h;
+      const resize = () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; };
+      resize();
+      window.addEventListener('resize', resize);
+      const petals = Array.from({ length: 34 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 4 + Math.random() * 6,
+        vx: -0.4 + Math.random() * 0.9,
+        vy: 0.7 + Math.random() * 1.4,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.04,
+        alpha: 0.45 + Math.random() * 0.45
+      }));
+      function loop() {
+        ctx.clearRect(0, 0, w, h);
+        for (const p of petals) {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
+          if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w; }
+          if (p.x > w + 20) p.x = -20;
+          if (p.x < -20) p.x = w + 20;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = `rgba(255, 182, 213, ${p.alpha})`;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        requestAnimationFrame(loop);
+      }
+      loop();
+    })();
+  </script>
+</body>
+</html>
